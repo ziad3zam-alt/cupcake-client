@@ -104,10 +104,15 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> claimSeat(int seatNo) async {
     try {
       await Api.request('/api/rooms/${widget.room['id']}/seats/$seatNo/claim', method: 'POST', auth: true);
-      await refreshVoicePermissions();
-      await loadSeats();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انت على المسرح!')));
-    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      return;
+    }
+    await loadSeats();
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انت على المسرح!')));
+    // Getting publish rights needs a fresh voice token; if that hiccups the
+    // seat is still his, so it must not show a raw English client error.
+    try { await refreshVoicePermissions(); } catch (_) {}
   }
 
   Future<void> releaseSeat() async {
@@ -162,7 +167,7 @@ class _RoomScreenState extends State<RoomScreen> {
       );
       await voiceRoom?.localParticipant?.setMicrophoneEnabled(false);
       if (mounted) setState(() { muted = true; });
-    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تحديث صلاحية الصوت فشل: $e'))); }
+    } catch (_) { /* the seat is already his; a voice hiccup only means muted */ }
   }
 
   Future<void> showGifts() async {
