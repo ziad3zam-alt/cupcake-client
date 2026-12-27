@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:livekit_client/livekit_client.dart';
 import '../l10n/s.dart';
 import '../theme/cream.dart';
+import '../theme/frames.dart';
+import '../widgets/app_avatar.dart';
 import '../services/api.dart';
 
 class RoomScreen extends StatefulWidget {
@@ -111,9 +113,28 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> releaseSeat() async {
     try {
       await Api.request('/api/rooms/${widget.room['id']}/seats/mine', method: 'DELETE', auth: true);
-      await refreshVoicePermissions();
-      await loadSeats();
-    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      return;
+    }
+    if (mounted) setState(() { canSpeak = false; muted = true; });
+    await loadSeats();
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(S.micDown)));
+    // Reconnecting voice is a nicety; the seat is already free even if it fails.
+    try { await refreshVoicePermissions(); } catch (_) {}
+  }
+
+  /// Sit on the first free seat - the one-tap way onto the mic.
+  Future<void> takeMic() async {
+    final free = seats.firstWhere(
+      (s) => s['user'] == null && s['isLocked'] != true,
+      orElse: () => null,
+    );
+    if (free == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(S.noFreeSeat)));
+      return;
+    }
+    await claimSeat(free['seatNo'] as int);
   }
 
   Future<void> toggleSeatLock(int seatNo, bool locked) async {
@@ -278,16 +299,24 @@ class _RoomScreenState extends State<RoomScreen> {
       onLongPress: isHost ? () => (occupied ? removeSpeaker(user['id']) : toggleSeatLock(seat['seatNo'], locked)) : null,
       borderRadius: BorderRadius.circular(40),
       child: SizedBox(width: 74, child: Column(children: [
-        Container(
-          width: 62, height: 62,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: C.surface,
-            border: Border.all(color: ring, width: occupied ? 2 : 1.4),
+        if (occupied)
+          FramedAvatar(
+            url: (user['avatarUrl'] ?? '').toString(),
+            name: (user['displayName'] ?? user['username'] ?? '').toString(),
+            size: 62,
+            frameId: (user['activeFrame'] ?? 'none').toString(),
+          )
+        else
+          Container(
+            width: 62, height: 62,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: C.surface,
+              border: Border.all(color: ring, width: 1.4),
+            ),
+            child: Center(child: Text(locked ? '🔒' : '＋',
+              style: TextStyle(fontSize: 22, color: C.muted))),
           ),
-          child: Center(child: Text(locked ? '🔒' : (occupied ? '🎧' : '＋'),
-            style: TextStyle(fontSize: occupied ? 20 : 22, color: occupied ? C.ink : C.muted))),
-        ),
         const SizedBox(height: 5),
         Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: C.ink, fontWeight: FontWeight.w700)),
         Text(mine ? 'انت' : (occupied ? S.speaking : (locked ? S.lockedSeat : S.emptySeat)), style: const TextStyle(fontSize: 9, color: C.muted)),
@@ -307,6 +336,11 @@ class _RoomScreenState extends State<RoomScreen> {
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
       _control(icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded, label: muted ? S.micOff : S.micOn,
         onTap: connecting || reconnecting || roomClosed || error != null || !canSpeak ? null : toggleMic, primary: true),
+      _control(
+        icon: canSpeak ? Icons.keyboard_arrow_down_rounded : Icons.mic_external_on_rounded,
+        label: canSpeak ? S.leaveMic : S.takeMic,
+        onTap: connecting || reconnecting || roomClosed || error != null ? null : (canSpeak ? releaseSeat : takeMic),
+      ),
       _control(icon: Icons.card_giftcard_rounded, label: S.gift,
         onTap: connecting || reconnecting || roomClosed || error != null ? null : showGifts),
       _control(icon: Icons.call_end_rounded, label: S.leave, onTap: leave),
@@ -319,7 +353,7 @@ class _RoomScreenState extends State<RoomScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        width: 84,
+        width: 74,
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),

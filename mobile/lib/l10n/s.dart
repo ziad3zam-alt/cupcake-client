@@ -189,4 +189,25 @@ class S {
   static const loading = 'لحظة…';
   static const done = 'تم';
   static const comingSoon = 'قريب';
+
+  // Profile picture and frames
+  static const changePhoto = 'غيّر الصورة';
+  static const removePhoto = 'شيل الصورة';
+  static const photoHint = 'اختار صورة من معرض التليفون. الصورة بتتصغر لوحدها.';
+  static const photoSaved = 'الصورة اتغيرت';
+  static const photoFailed = 'مش عارف أرفع الصورة، جرب تاني';
+  static const framesTitle = 'إطارات الحساب';
+  static const framesEntry = 'الإطارات';
+  static const framesHint = 'الإطار بيلف حوالين صورتك في البروفايل وعلى المايك في الغرف.';
+  static const frameBuy = 'اشتري';
+  static const frameUse = 'استخدم';
+  static const frameOwned = 'معاك';
+  static const frameActive = 'ده إطارك دلوقتي';
+  static const frameBought = 'الإطار بقى ليك';
+  static const frameInUse = 'الإطار اتظبط';
+  static const takeMic = 'اطلع على المايك';
+  static const leaveMic = 'انزل من المايك';
+  static const micSeatHint = 'دوس على مايك فاضي تطلع عليه، ودوس تاني على مايكك تنزل.';
+  static const micDown = 'نزلت من المايك';
+  static const noFreeSeat = 'مفيش مايك فاضي دلوقتي';
 }

@@ -1,7 +1,13 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 import '../l10n/s.dart';
 import '../theme/cream.dart';
 import '../services/api.dart';
+import '../widgets/app_avatar.dart';
+import 'frames_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -14,7 +20,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final bio = TextEditingController();
   final avatarUrl = TextEditingController();
   Map<String, dynamic>? me;
-  bool loading = true, saving = false;
+  bool loading = true, saving = false, photoBusy = false;
   String? error;
 
   @override
@@ -30,13 +36,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) { if (mounted) setState(() { error = e.toString(); loading = false; }); }
   }
 
+  /// Pick a photo from the phone gallery, shrink it, and store it on the profile.
+  ///
+  /// The server keeps the picture as a data URL inside avatarUrl: there is no
+  /// file host behind this app, and a phone user cannot paste a link, which is
+  /// why the old screen could never actually change his picture.
+  Future<void> pickPhoto() async {
+    if (photoBusy) return;
+    setState(() => photoBusy = true);
+    try {
+      final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90, maxWidth: 1024, maxHeight: 1024);
+      if (picked == null) { if (mounted) setState(() => photoBusy = false); return; }
+      final raw = await picked.readAsBytes();
+      final small = _shrink(raw);
+      if (small == null) throw Exception(S.photoFailed);
+      final dataUrl = 'data:image/jpeg;base64,${base64Encode(small)}';
+      await Api.request('/api/me/profile', method: 'PATCH', auth: true, body: {'avatarUrl': dataUrl});
+      await load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(S.photoSaved)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${S.photoFailed}: $e')));
+    } finally {
+      if (mounted) setState(() => photoBusy = false);
+    }
+  }
+
+  Future<void> clearPhoto() async {
+    if (photoBusy) return;
+    setState(() => photoBusy = true);
+    try {
+      await Api.request('/api/me/profile', method: 'PATCH', auth: true, body: {'avatarUrl': ''});
+      await load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => photoBusy = false);
+    }
+  }
+
+  /// Square-crop to 320px and re-encode as JPEG so the payload stays small
+  /// enough to travel inside the profile request.
+  List<int>? _shrink(List<int> bytes) {
+    final decoded = img.decodeImage(Uint8List.fromList(bytes));
+    if (decoded == null) return null;
+    final side = decoded.width < decoded.height ? decoded.width : decoded.height;
+    final cropped = img.copyCrop(decoded,
+        x: (decoded.width - side) ~/ 2, y: (decoded.height - side) ~/ 2, width: side, height: side);
+    final resized = img.copyResize(cropped, width: 320, height: 320, interpolation: img.Interpolation.average);
+    return img.encodeJpg(resized, quality: 82);
+  }
+
   Future<void> save() async {
     if (displayName.text.trim().length < 2) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الاسم لازم يكون حرفين على الأقل'))); return; }
     setState(() => saving = true);
     try {
-      final url = avatarUrl.text.trim();
       final data = await Api.request('/api/me/profile', method: 'PATCH', auth: true, body: {
-        'displayName': displayName.text.trim(), 'bio': bio.text.trim(), 'avatarUrl': url.isEmpty ? null : url,
+        'displayName': displayName.text.trim(), 'bio': bio.text.trim(),
       });
       if (!mounted) return;
       setState(() { me = data as Map<String, dynamic>; saving = false; });
@@ -53,6 +108,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? Center(child: Text(error!, style: const TextStyle(color: C.muted)))
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 26), children: [
                 _cover(),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: photoBusy ? null : pickPhoto,
+                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                      label: const Text(S.changePhoto),
+                    ),
+                  ),
+                  if (avatarUrl.text.trim().isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: photoBusy ? null : clearPhoto,
+                      tooltip: S.removePhoto,
+                      icon: const Icon(Icons.delete_outline_rounded, color: C.muted),
+                    ),
+                  ],
+                ]),
+                const SizedBox(height: 12),
+                Panel(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FramesScreen())).then((_) => load()),
+                  child: Row(children: [
+                    const Icon(Icons.auto_awesome_rounded, color: C.goldDeep, size: 19),
+                    const SizedBox(width: 9),
+                    const Expanded(child: Text(S.framesEntry, style: TextStyle(fontWeight: FontWeight.w800, color: C.ink))),
+                    const Text(S.seeAll, style: TextStyle(fontSize: 11.5, color: C.goldDeep, fontWeight: FontWeight.w800)),
+                    const Icon(Icons.chevron_left_rounded, size: 18, color: C.goldDeep),
+                  ]),
+                ),
                 const SizedBox(height: 18),
                 _label(S.displayName),
                 TextField(controller: displayName, maxLength: 32, decoration: const InputDecoration(hintText: S.displayNameHint, prefixIcon: Icon(Icons.badge_outlined))),
@@ -60,8 +144,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _label(S.aboutMe),
                 TextField(controller: bio, maxLength: 160, maxLines: 3, decoration: const InputDecoration(hintText: S.aboutHint, prefixIcon: Icon(Icons.edit_note_rounded))),
                 const SizedBox(height: 4),
-                _label(S.photoUrl),
-                TextField(controller: avatarUrl, textDirection: TextDirection.ltr, decoration: const InputDecoration(hintText: 'https://...', prefixIcon: Icon(Icons.image_outlined))),
                 const SizedBox(height: 18),
                 SizedBox(
                   width: double.infinity,
@@ -95,15 +177,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         gradient: const LinearGradient(colors: [Color(0xFFFBF1DA), Color(0xFFF3E2BE)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
       ),
       child: Row(children: [
-        Container(
-          padding: const EdgeInsets.all(2.5),
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.goldDeep, width: 2)),
-          child: CircleAvatar(
-            radius: 33,
-            backgroundColor: C.surface,
-            backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
-            child: avatar.isEmpty ? Text(name.isEmpty ? 'ك' : name.substring(0, 1), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: C.goldDeep)) : null,
-          ),
+        InkWell(
+          onTap: photoBusy ? null : pickPhoto,
+          borderRadius: BorderRadius.circular(40),
+          child: photoBusy
+              ? const SizedBox(width: 76, height: 76, child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: C.goldDeep)))
+              : FramedAvatar(url: avatar, name: name, size: 76, frameId: (me?['activeFrame'] ?? 'none').toString()),
         ),
         const SizedBox(width: 13),
         Expanded(

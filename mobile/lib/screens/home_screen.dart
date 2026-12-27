@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../l10n/s.dart';
 import '../services/api.dart';
+import '../widgets/app_avatar.dart';
+import 'frames_screen.dart';
 import '../theme/cream.dart';
 import 'discover_screen.dart';
 import 'rooms_screen.dart';
@@ -109,15 +111,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = (me?['displayName'] ?? me?['username'] ?? '').toString();
     final avatar = (me?['avatarUrl'] ?? '').toString();
     return Row(children: [
-      Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.gold, width: 2)),
-        child: CircleAvatar(
-          radius: 24,
-          backgroundColor: C.cream,
-          backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
-          child: avatar.isEmpty ? Text(name.isEmpty ? 'ك' : name.substring(0, 1), style: const TextStyle(fontWeight: FontWeight.w900, color: C.goldDeep)) : null,
-        ),
+      FramedAvatar(
+        url: avatar,
+        name: name,
+        size: 56,
+        frameId: (me?['activeFrame'] ?? 'none').toString(),
       ),
       const SizedBox(width: 10),
       Expanded(
@@ -196,14 +194,19 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]);
 
-  Widget _quickActions() => Row(children: const [
-        QuickTile(icon: Icons.verified_rounded, label: S.quickBadge, tint: Color(0xFFB79BD8)),
-        SizedBox(width: 9),
-        QuickTile(icon: Icons.military_tech_rounded, label: S.quickLevel, tint: Color(0xFF7FD1A6)),
-        SizedBox(width: 9),
-        QuickTile(icon: Icons.badge_rounded, label: S.quickId, tint: Color(0xFF9DBBD8)),
-        SizedBox(width: 9),
-        QuickTile(icon: Icons.storefront_rounded, label: S.quickStore, tint: Color(0xFFE0B36A)),
+  Widget _quickActions() => Row(children: [
+        const QuickTile(icon: Icons.verified_rounded, label: S.quickBadge, tint: Color(0xFFB79BD8)),
+        const SizedBox(width: 9),
+        const QuickTile(icon: Icons.military_tech_rounded, label: S.quickLevel, tint: Color(0xFF7FD1A6)),
+        const SizedBox(width: 9),
+        const QuickTile(icon: Icons.badge_rounded, label: S.quickId, tint: Color(0xFF9DBBD8)),
+        const SizedBox(width: 9),
+        QuickTile(
+          icon: Icons.auto_awesome_rounded,
+          label: S.framesEntry,
+          tint: const Color(0xFFE0B36A),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FramesScreen())).then((_) => load()),
+        ),
       ]);
 
   Widget _sectionHead(String title, VoidCallback onTap) => Row(children: [
