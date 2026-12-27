@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: loading
+        child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: loading
             ? const Center(child: CircularProgressIndicator(color: C.goldDeep))
             : error != null
                 ? _errorView()
@@ -87,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 16),
                     ]),
                   ),
-      ),
+        ))),
       bottomNavigationBar: BottomPillBar(index: 0, onSelect: go),
     );
   }
@@ -219,7 +219,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final title = (room['title'] ?? '').toString();
     final owner = room['owner'] is Map ? (room['owner']['username'] ?? '').toString() : '';
     final members = room['_count']?['members'] ?? 0;
-    final category = (room['category'] ?? S.catTalk).toString();
+    final category = S.categoryLabel((room['category'] ?? S.categoryValues.first).toString());
     return Panel(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
@@ -237,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _tag('$members ${S.members}'),
             ]),
             const SizedBox(height: 5),
-            Text('@$owner', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: C.muted)),
+            Text('@$owner', textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: C.muted)),
           ]),
         ),
         const Icon(Icons.chevron_left_rounded, color: C.muted),

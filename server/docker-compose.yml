@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cupcake
+      POSTGRES_PASSWORD: cupcake_dev_password
+      POSTGRES_DB: cupcake
+    ports:
+      - "5432:5432"
+    volumes:
+      - cupcake_pgdata:/var/lib/postgresql/data
+volumes:
+  cupcake_pgdata:

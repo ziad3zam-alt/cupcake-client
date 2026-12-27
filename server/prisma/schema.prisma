@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  HOST
+  AGENT
+  ADMIN
+}
+enum RoomStatus {
+  OPEN
+  CLOSED
+}
+enum LedgerType {
+  TOPUP
+  GIFT_SENT
+  GIFT_RECEIVED
+  WITHDRAWAL
+  ADJUSTMENT
+  VIP_PURCHASE
+}
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model User {
+  id             String   @id @default(cuid())
+  username       String   @unique
+  email          String   @unique
+  passwordHash   String
+  avatarUrl      String?
+  displayName    String?
+  bio            String?
+  role           UserRole @default(USER)
+  coins          Int      @default(0)
+  diamonds       Int      @default(0)
+  vipLevel       Int      @default(0)
+  vipExpiresAt   DateTime?
+  agentId        String?
+  agent          Agency?  @relation(fields: [agentId], references: [id])
+  ownedAgency    Agency?  @relation("AgencyOwner")
+  createdAt      DateTime @default(now())
+  rooms          Room[]   @relation("RoomOwner")
+  ledger         WalletLedger[]
+  sentGifts      GiftTransaction[] @relation("GiftSender")
+  receivedGifts  GiftTransaction[] @relation("GiftReceiver")
+  withdrawals    Withdrawal[]
+  reportsMade    UserReport[] @relation("Reporter")
+  reportsAgainst UserReport[] @relation("Reported")
+  roomSeats      RoomSeat[]
+  sentFriendRequests FriendRequest[] @relation("FriendRequestSender")
+  receivedFriendRequests FriendRequest[] @relation("FriendRequestReceiver")
+  friendships Friend[] @relation("FriendOwner")
+  friendedBy Friend[] @relation("FriendTarget")
+}
+
+model Room {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      RoomStatus @default(OPEN)
+  ownerId     String
+  owner       User       @relation("RoomOwner", fields: [ownerId], references: [id])
+  createdAt   DateTime   @default(now())
+  gifts       GiftTransaction[]
+  seats       RoomSeat[]
+}
+
+model RoomSeat {
+  id        String   @id @default(cuid())
+  roomId    String
+  userId    String?
+  seatNo    Int
+  isLocked  Boolean  @default(false)
+  isMuted   Boolean  @default(false)
+  room      Room     @relation(fields: [roomId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  @@unique([roomId, seatNo])
+}
+
+model Gift {
+  id        String @id @default(cuid())
+  name      String
+  emoji     String
+  coinCost  Int
+  enabled   Boolean @default(true)
+  createdAt DateTime @default(now())
+  transactions GiftTransaction[]
+}
+
+model GiftTransaction {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  roomId     String?
+  giftId     String
+  quantity   Int      @default(1)
+  totalCoins Int
+  createdAt  DateTime @default(now())
+  sender     User     @relation("GiftSender", fields: [senderId], references: [id])
+  receiver   User     @relation("GiftReceiver", fields: [receiverId], references: [id])
+  room       Room?    @relation(fields: [roomId], references: [id])
+  gift       Gift     @relation(fields: [giftId], references: [id])
+}
+
+model WalletLedger {
+  id        String     @id @default(cuid())
+  userId    String
+  type      LedgerType
+  amount    Int
+  note      String
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id])
+}
+
+model VipPlan {
+  id          String @id @default(cuid())
+  level       Int    @unique
+  name        String
+  priceCoins  Int
+  durationDays Int
+  benefits    String
+  enabled     Boolean @default(true)
+}
+
+model Agency {
+  id          String @id @default(cuid())
+  name        String
+  code        String @unique
+  commissionBps Int @default(1000)
+  ownerId     String   @unique
+  owner       User     @relation("AgencyOwner", fields: [ownerId], references: [id])
+  createdAt   DateTime @default(now())
+  members     User[]
+}
+
+model Withdrawal {
+  id          String @id @default(cuid())
+  userId      String
+  amount      Int
+  method      String
+  accountRef  String
+  status      WithdrawalStatus @default(PENDING)
+  adminNote   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User @relation(fields: [userId], references: [id])
+}
+
+model UserReport {
+  id          String @id @default(cuid())
+  reporterId  String
+  reportedId  String
+  reason      String
+  details     String?
+  status      ReportStatus @default(OPEN)
+  createdAt   DateTime @default(now())
+  reporter   User @relation("Reporter", fields: [reporterId], references: [id])
+  reported   User @relation("Reported", fields: [reportedId], references: [id])
+}
+
+model FriendRequest {
+  id         String @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  sender     User @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User @relation("FriendRequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+}
+
+model Friend {
+  id        String @id @default(cuid())
+  userId    String
+  friendId  String
+  createdAt DateTime @default(now())
+  user      User @relation("FriendOwner", fields: [userId], references: [id], onDelete: Cascade)
+  friend    User @relation("FriendTarget", fields: [friendId], references: [id], onDelete: Cascade)
+  @@unique([userId, friendId])
+  @@index([friendId])
+}

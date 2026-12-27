@@ -62,7 +62,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final shown = q.isEmpty ? rooms : rooms.where((r) => (r['title'] ?? '').toString().contains(q)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text(S.discoverTitle)),
-      body: Column(children: [
+      body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
           child: TextField(
@@ -113,20 +113,23 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               SizedBox(height: 10),
                               Center(child: Text(S.noRooms, style: TextStyle(fontWeight: FontWeight.w900, color: C.ink))),
                             ])
-                          : GridView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisSpacing: 12,
-                                crossAxisSpacing: 12,
-                                childAspectRatio: .82,
-                              ),
-                              itemCount: shown.length,
-                              itemBuilder: (_, i) => _card(shown[i]),
-                            ),
+                          : LayoutBuilder(builder: (context, box) {
+                              final cols = (box.maxWidth / 200).floor().clamp(2, 4);
+                              return GridView.builder(
+                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: cols,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  childAspectRatio: .82,
+                                ),
+                                itemCount: shown.length,
+                                itemBuilder: (_, i) => _card(shown[i]),
+                              );
+                            }),
                     ),
         ),
-      ]),
+      ]))),
       bottomNavigationBar: BottomPillBar(index: 2, onSelect: go),
     );
   }

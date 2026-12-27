@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cupcake Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f4fa;color:#28172d;font:15px system-ui}
+header{background:#35143f;color:#fff;padding:22px 6%;display:flex;justify-content:space-between;align-items:center}
+main{max-width:1000px;margin:30px auto;padding:0 18px}.panel{background:#fff;border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 6px 24px #35143f10}
+input,button{padding:12px;border:1px solid #ddd;border-radius:10px;font:inherit}button{background:#6e3b75;color:white;border:0;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.metric{background:#f4eaf5;padding:18px;border-radius:14px}
+small{color:#776b7a}.row{display:flex;gap:10px;flex-wrap:wrap}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><strong>🧁 Cupcake Admin</strong><span>Control Center</span></header>
+<main>
+<section class="panel">
+<h2>Administrator sign-in</h2>
+<p><small>Use an account whose role is ADMIN. Never use the demo account for administration.</small></p>
+<div class="row"><input id="email" placeholder="Admin email"><input id="password" type="password" placeholder="Password"><button onclick="login()">Sign in</button></div>
+<p id="message"></p>
+</section>
+<section class="panel">
+<h2>Platform overview</h2><button onclick="overview()">Refresh overview</button>
+<div class="grid" id="metrics"></div>
+</section>
+<section class="panel">
+<h2>Pending withdrawals</h2><button onclick="withdrawals()">Load queue</button><div id="withdrawals"></div>
+</section>
+<section class="panel">
+<h2>Open user reports</h2><button onclick="reports()">Load reports</button><div id="reports"></div>
+</section>
+</main>
+<script>
+let token='';
+const base='http://localhost:4000';
+async function api(path,method='GET',body){
+ const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok) throw new Error(d.error||'Request failed'); return d;
+}
+async function login(){
+ try{const r=await fetch(base+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});
+ const d=await r.json();if(!r.ok)throw new Error(d.error);token=d.token;
+ const me=await api('/api/me');if(me.role!=='ADMIN')throw new Error('This account is not an administrator');
+ message.textContent='Signed in as '+me.username;
+ }catch(e){message.textContent=e.message}
+}
+async function overview(){
+ try{const d=await api('/api/admin/overview');metrics.innerHTML=Object.entries(d).map(([k,v])=>`<div class="metric"><small>${k}</small><h2>${v}</h2></div>`).join('')}
+ catch(e){metrics.textContent=e.message}
+}
+async function withdrawals(){
+ try{const d=await api('/api/admin/withdrawals');document.getElementById('withdrawals').innerHTML=d.map(x=>`<div class="panel"><b>${x.user.username}</b> · ${x.amount} diamonds · ${x.method}<p>${x.accountRef}</p><button onclick="decision('${x.id}','APPROVED')">Approve</button> <button onclick="decision('${x.id}','REJECTED')">Reject</button></div>`).join('')||'No pending withdrawals'}
+ catch(e){document.getElementById('withdrawals').textContent=e.message}
+}
+async function decision(id,decision){
+ try{await api('/api/admin/withdrawals/'+id+'/decision','POST',{decision});withdrawals()}catch(e){alert(e.message)}
+}
+async function reports(){
+ try{const d=await api('/api/admin/reports');document.getElementById('reports').innerHTML=d.map(x=>`<div class="panel"><b>${x.reporter.username}</b> reported <b>${x.reported.username}</b><p>${x.reason}: ${x.details||''}</p><button onclick="reportStatus('${x.id}','REVIEWED')">Mark reviewed</button> <button onclick="reportStatus('${x.id}','RESOLVED')">Resolve</button></div>`).join('')||'No open reports'}
+ catch(e){document.getElementById('reports').textContent=e.message}
+}
+async function reportStatus(id,status){try{await api('/api/admin/reports/'+id+'/status','POST',{status});reports()}catch(e){alert(e.message)}}
+</script>
+</body></html>

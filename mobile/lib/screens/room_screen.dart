@@ -18,7 +18,7 @@ class _RoomScreenState extends State<RoomScreen> {
   EventsListener<RoomEvent>? listener;
   bool muted = true;
   bool connecting = true;
-  String status = 'Connecting to voice room…';
+  String status = S.connecting;
   String? error;
   List<dynamic> seats = [];
   String? myId;
@@ -40,10 +40,10 @@ class _RoomScreenState extends State<RoomScreen> {
         ..on<ParticipantDisconnectedEvent>((event) { if (mounted) setState(() {}); })
         ..on<ActiveSpeakersChangedEvent>((event) { if (mounted) setState(() {}); })
         ..on<RoomReconnectingEvent>((event) {
-          if (mounted) setState(() { reconnecting = true; status = 'Reconnecting to voice…'; });
+          if (mounted) setState(() { reconnecting = true; status = S.connecting; });
         })
         ..on<RoomReconnectedEvent>((event) {
-          if (mounted) setState(() { reconnecting = false; status = 'You are in the room'; });
+          if (mounted) setState(() { reconnecting = false; status = S.inRoom; });
         })
         ..on<RoomDisconnectedEvent>((event) {
           // Either the connection dropped or the host removed us through the
@@ -52,7 +52,7 @@ class _RoomScreenState extends State<RoomScreen> {
           muted = true;
           seatsTimer?.cancel();
           if (mounted && !roomClosed) {
-            setState(() { reconnecting = false; status = 'Disconnected from voice room'; });
+            setState(() { reconnecting = false; status = S.disconnected; });
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('انت نزلت من المسرح. ممكن المضيف شالك.')),
             );
@@ -68,9 +68,9 @@ class _RoomScreenState extends State<RoomScreen> {
       // us the moment the host removes us from the room.
       seatsTimer?.cancel();
       seatsTimer = Timer.periodic(const Duration(seconds: 5), (_) { if (mounted) loadSeats(); });
-      if (mounted) setState(() { connecting = false; status = 'You are in the room'; });
+      if (mounted) setState(() { connecting = false; status = S.inRoom; });
     } catch (e) {
-      if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); status = 'Could not join voice room'; });
+      if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); status = S.loadFailed; });
     }
   }
 

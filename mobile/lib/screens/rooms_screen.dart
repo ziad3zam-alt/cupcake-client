@@ -89,7 +89,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(S.navRooms)),
-      body: Column(children: [
+      body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Row(children: [
@@ -140,7 +140,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                           : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), children: rooms.map(_card).toList()),
                     ),
         ),
-      ]),
+      ]))),
       bottomNavigationBar: BottomPillBar(index: 1, onSelect: go),
     );
   }
@@ -169,7 +169,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
             Row(children: [
               CircleAvatar(radius: 8, backgroundColor: C.cream, child: Text(owner.isEmpty ? 'ك' : owner.substring(0, 1), style: const TextStyle(fontSize: 9, color: C.goldDeep, fontWeight: FontWeight.w900))),
               const SizedBox(width: 5),
-              Flexible(child: Text(owner, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: C.muted))),
+              Flexible(child: Text(owner, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: C.muted))),
               const SizedBox(width: 5),
               const Text('🇪🇬', style: TextStyle(fontSize: 10)),
             ]),
