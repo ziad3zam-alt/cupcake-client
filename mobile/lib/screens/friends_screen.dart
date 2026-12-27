@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../main.dart';
+import '../l10n/s.dart';
+import '../theme/cream.dart';
 import '../services/api.dart';
 
 class FriendsScreen extends StatefulWidget {
@@ -49,31 +50,31 @@ class _FriendsScreenState extends State<FriendsScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Friends'), actions: [IconButton(onPressed: load, icon: const Icon(Icons.refresh))], bottom: TabBar(controller: tabs, labelColor: cupcakeBerry, unselectedLabelColor: Colors.white60, indicatorColor: cupcakeBerry, tabs: const [Tab(text: 'Friends'), Tab(text: 'Requests'), Tab(text: 'Find people')])),
-    body: loading ? const Center(child: CircularProgressIndicator(color: cupcakeBerry)) : error != null ? Center(child: Text(error!)) : TabBarView(controller: tabs, children: [
-      _list(friends, empty: 'Your friend list is waiting for its first hello.'),
+    appBar: AppBar(title: const Text(S.friendsTitle), actions: [IconButton(onPressed: load, icon: const Icon(Icons.refresh))], bottom: TabBar(controller: tabs, labelColor: C.goldDeep, unselectedLabelColor: C.muted, indicatorColor: C.goldDeep, tabs: const [Tab(text: S.friendsTitle), Tab(text: S.requests), Tab(text: S.findPeople)])),
+    body: loading ? const Center(child: CircularProgressIndicator(color: C.goldDeep)) : error != null ? Center(child: Text(error!)) : TabBarView(controller: tabs, children: [
+      _list(friends, empty: S.noFriends),
       _requests(),
       _discover(),
     ]),
   );
 
-  Widget _list(List<dynamic> items, {required String empty}) => RefreshIndicator(onRefresh: load, child: items.isEmpty ? ListView(children: [const SizedBox(height: 110), Icon(Icons.people_outline, size: 58, color: cupcakeLilac), const SizedBox(height: 12), Center(child: Text(empty, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60)))]) : ListView.builder(itemCount: items.length, itemBuilder: (_, i) => _person(items[i], trailing: items == friends ? IconButton(icon: const Icon(Icons.person_remove_outlined), onPressed: () => action('/api/friends/${items[i]['id']}', method: 'DELETE')) : null)));
+  Widget _list(List<dynamic> items, {required String empty}) => RefreshIndicator(onRefresh: load, child: items.isEmpty ? ListView(children: [const SizedBox(height: 110), Icon(Icons.people_outline, size: 58, color: C.goldDeep), const SizedBox(height: 12), Center(child: Text(empty, textAlign: TextAlign.center, style: const TextStyle(color: C.muted)))]) : ListView.builder(itemCount: items.length, itemBuilder: (_, i) => _person(items[i], trailing: items == friends ? IconButton(icon: const Icon(Icons.person_remove_outlined), onPressed: () => action('/api/friends/${items[i]['id']}', method: 'DELETE')) : null)));
 
   Widget _requests() => RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
-    const Text('Incoming requests', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: cupcakeInk)),
-    if (incoming.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Text('No new requests.', style: TextStyle(color: Colors.white60))),
+    const Text(S.newRequests, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: C.ink)),
+    if (incoming.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Text(S.noRequests, style: TextStyle(color: C.muted))),
     ...incoming.map((r) => _person(r['sender'], trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(icon: const Icon(Icons.check_circle, color: Colors.green), onPressed: () => action('/api/friends/requests/${r['id']}/accept')), IconButton(icon: const Icon(Icons.close, color: Colors.redAccent), onPressed: () => action('/api/friends/requests/${r['id']}/decline'))]))),
-    const SizedBox(height: 20), const Text('Sent requests', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: cupcakeInk)),
-    if (outgoing.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Text('No pending sent requests.', style: TextStyle(color: Colors.white60))),
-    ...outgoing.map((r) => _person(r['receiver'], trailing: const Chip(label: Text('Pending')))),
+    const SizedBox(height: 20), const Text(S.sentRequests, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: C.ink)),
+    if (outgoing.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Text(S.noSent, style: TextStyle(color: C.muted))),
+    ...outgoing.map((r) => _person(r['receiver'], trailing: const Chip(label: Text(S.pendingChip)))),
   ]));
 
-  Widget _discover() => Column(children: [Padding(padding: const EdgeInsets.all(14), child: TextField(controller: search, onChanged: find, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search by name or username'))), if (searching) const LinearProgressIndicator(color: cupcakeBerry), Expanded(child: results.isEmpty ? const Center(child: Text('Search for people to meet on Cupcake.', style: TextStyle(color: Colors.white60))) : ListView(children: results.map((u) => _person(u, trailing: FilledButton.tonal(onPressed: () => action('/api/friends/requests', body: {'userId': u['id']}), child: const Text('Add')))).toList()))]);
+  Widget _discover() => Column(children: [Padding(padding: const EdgeInsets.all(14), child: TextField(controller: search, onChanged: find, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: S.searchHint))), if (searching) const LinearProgressIndicator(color: C.goldDeep), Expanded(child: results.isEmpty ? const Center(child: Text(S.searchPeople, style: TextStyle(color: C.muted))) : ListView(children: results.map((u) => _person(u, trailing: FilledButton.tonal(onPressed: () => action('/api/friends/requests', body: {'userId': u['id']}), child: const Text(S.add)))).toList()))]);
 
   Widget _person(dynamic user, {Widget? trailing}) {
     if (user == null) return const SizedBox.shrink();
     final name = (user['displayName'] ?? '').toString().trim();
-    final username = user['username'] ?? 'Cupcake user';
-    return ListTile(leading: CircleAvatar(backgroundColor: const Color(0xFF34283F), backgroundImage: user['avatarUrl'] != null ? NetworkImage(user['avatarUrl']) : null, child: user['avatarUrl'] == null ? const Icon(Icons.person, color: cupcakeBerry) : null), title: Text(name.isEmpty ? username : name, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text('@$username'), trailing: trailing);
+    final username = user['username'] ?? S.memberFallback;
+    return ListTile(leading: CircleAvatar(backgroundColor: const Color(0xFF34283F), backgroundImage: user['avatarUrl'] != null ? NetworkImage(user['avatarUrl']) : null, child: user['avatarUrl'] == null ? const Icon(Icons.person, color: C.goldDeep) : null), title: Text(name.isEmpty ? username : name, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text('@$username'), trailing: trailing);
   }
 }

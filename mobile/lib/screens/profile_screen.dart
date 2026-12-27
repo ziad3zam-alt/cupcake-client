@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../main.dart';
+import '../l10n/s.dart';
+import '../theme/cream.dart';
 import '../services/api.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -30,7 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> save() async {
-    if (displayName.text.trim().length < 2) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Name must contain at least 2 characters'))); return; }
+    if (displayName.text.trim().length < 2) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الاسم لازم يكون حرفين على الأقل'))); return; }
     setState(() => saving = true);
     try {
       final url = avatarUrl.text.trim();
@@ -39,43 +40,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
       if (!mounted) return;
       setState(() { me = data as Map<String, dynamic>; saving = false; });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated successfully')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الحساب اتحدث')));
     } catch (e) { if (mounted) { setState(() => saving = false); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); } }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My profile')),
+    appBar: AppBar(title: const Text(S.myProfile)),
     body: loading
-        ? const Center(child: CircularProgressIndicator(color: cupcakePink))
+        ? const Center(child: CircularProgressIndicator(color: C.goldDeep))
         : error != null
-            ? Center(child: Text(error!, style: const TextStyle(color: cupcakeMuted)))
+            ? Center(child: Text(error!, style: const TextStyle(color: C.muted)))
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 26), children: [
                 _cover(),
-                const SizedBox(height: 20),
-                _fieldLabel('Display name'),
-                TextField(controller: displayName, maxLength: 32, decoration: const InputDecoration(hintText: 'How your name shows in rooms', prefixIcon: Icon(Icons.badge_outlined))),
-                const SizedBox(height: 6),
-                _fieldLabel('About me'),
-                TextField(controller: bio, maxLength: 160, maxLines: 3, decoration: const InputDecoration(hintText: 'Tell everyone a little about yourself', prefixIcon: Icon(Icons.edit_note_rounded))),
-                const SizedBox(height: 6),
-                _fieldLabel('Profile photo URL'),
-                TextField(controller: avatarUrl, decoration: const InputDecoration(hintText: 'https://...', prefixIcon: Icon(Icons.image_outlined))),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: saving ? null : save,
-                  child: saving
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Save profile'),
-                ),
                 const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: cupcakePanel, borderRadius: BorderRadius.circular(18), border: Border.all(color: cupcakeLine)),
+                _label(S.displayName),
+                TextField(controller: displayName, maxLength: 32, decoration: const InputDecoration(hintText: S.displayNameHint, prefixIcon: Icon(Icons.badge_outlined))),
+                const SizedBox(height: 4),
+                _label(S.aboutMe),
+                TextField(controller: bio, maxLength: 160, maxLines: 3, decoration: const InputDecoration(hintText: S.aboutHint, prefixIcon: Icon(Icons.edit_note_rounded))),
+                const SizedBox(height: 4),
+                _label(S.photoUrl),
+                TextField(controller: avatarUrl, textDirection: TextDirection.ltr, decoration: const InputDecoration(hintText: 'https://...', prefixIcon: Icon(Icons.image_outlined))),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: saving ? null : save,
+                    child: saving
+                        ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF6B4A12)))
+                        : const Text(S.save),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Panel(
                   child: const Row(children: [
-                    Icon(Icons.lock_outline_rounded, color: cupcakeMuted, size: 17),
-                    SizedBox(width: 10),
-                    Expanded(child: Text('Your username and email are account identifiers and cannot be changed from this screen.', style: TextStyle(color: cupcakeMuted, fontSize: 11, height: 1.5))),
+                    Icon(Icons.lock_outline_rounded, color: C.muted, size: 17),
+                    SizedBox(width: 9),
+                    Expanded(child: Text(S.lockedNote, style: TextStyle(color: C.muted, fontSize: 11, height: 1.5))),
                   ]),
                 ),
               ]),
@@ -84,43 +86,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _cover() {
     final avatar = (me?['avatarUrl'] ?? '').toString();
     final name = (me?['displayName'] ?? '').toString().trim();
+    final username = (me?['username'] ?? '').toString();
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(colors: [Color(0xFF47254F), Color(0xFF6B3D72), Color(0xFF242044)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        border: Border.all(color: Colors.white.withOpacity(.10)),
-        boxShadow: [BoxShadow(color: cupcakeBerry.withOpacity(.18), blurRadius: 22, offset: const Offset(0, 10))],
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: C.gold),
+        gradient: const LinearGradient(colors: [Color(0xFFFBF1DA), Color(0xFFF3E2BE)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
       ),
       child: Row(children: [
         Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: cupcakeGold, width: 2)),
+          padding: const EdgeInsets.all(2.5),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.goldDeep, width: 2)),
           child: CircleAvatar(
-            radius: 34,
-            backgroundColor: const Color(0xFF3A2450),
+            radius: 33,
+            backgroundColor: C.surface,
             backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
-            child: avatar.isEmpty ? const Icon(Icons.person_rounded, size: 34, color: cupcakePink) : null,
+            child: avatar.isEmpty ? Text(name.isEmpty ? 'ك' : name.substring(0, 1), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: C.goldDeep)) : null,
           ),
         ),
-        const SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name.isEmpty ? '@${me?['username'] ?? ''}' : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 3),
-          Text('@${me?['username'] ?? ''}', style: const TextStyle(color: Color(0xFFD4C5DB), fontSize: 11)),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF6F4B9A), Color(0xFFBD8A4E)]), borderRadius: BorderRadius.circular(20)),
-            child: const Text('♛ CUPCAKE MEMBER', style: TextStyle(color: Color(0xFFFFE9B9), fontSize: 8.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
-          ),
-        ])),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Flexible(child: Text(name.isEmpty ? username : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.ink, fontSize: 18, fontWeight: FontWeight.w900))),
+              const SizedBox(width: 6),
+              const Text('🇪🇬', style: TextStyle(fontSize: 14)),
+            ]),
+            const SizedBox(height: 3),
+            Text('@$username', textDirection: TextDirection.ltr, style: const TextStyle(color: C.muted, fontSize: 11)),
+            const SizedBox(height: 7),
+            Row(children: [
+              _chip('ID: ${me?['numericId'] ?? '—'}'),
+              const SizedBox(width: 6),
+              _chip('VIP ${me?['vipLevel'] ?? 0}'),
+            ]),
+          ]),
+        ),
       ]),
     );
   }
 
-  Widget _fieldLabel(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 6, left: 2),
-    child: Text(text, style: const TextStyle(color: cupcakeMuted, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
-  );
+  Widget _chip(String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.gold)),
+        child: Text(text, textDirection: TextDirection.ltr, style: const TextStyle(color: C.goldDeep, fontSize: 10, fontWeight: FontWeight.w800)),
+      );
+
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 6, right: 2),
+        child: Text(text, style: const TextStyle(color: C.muted, fontSize: 11, fontWeight: FontWeight.w800)),
+      );
 }

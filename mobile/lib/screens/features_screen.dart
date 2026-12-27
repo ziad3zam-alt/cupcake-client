@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/api.dart';
 import '../services/dates.dart';
-import '../main.dart';
+import '../l10n/s.dart';
+import '../theme/cream.dart';
 import 'agency_screen.dart';
 
 class FeaturesScreen extends StatefulWidget {
@@ -59,7 +60,7 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
     try {
       await Api.request('/api/vip/purchase', method: 'POST', auth: true, body: {'planId': plan['id']});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${plan['name']} activated successfully')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${plan['name']} اتفعلت')));
       load();
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
@@ -69,30 +70,30 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
     final method = TextEditingController(text: 'Vodafone Cash');
     final account = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Request a payout', style: TextStyle(color: cupcakeInk)),
+      title: const Text(S.requestPayout, style: TextStyle(color: C.ink)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Diamonds (minimum 100)')),
+        TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '${S.diamonds} (${'الحد الأدنى'} 100)')),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           value: method.text,
-          decoration: const InputDecoration(labelText: 'Payout method'),
+          decoration: const InputDecoration(labelText: 'طريقة السحب'),
           items: const [
-            DropdownMenuItem(value: 'Vodafone Cash', child: Text('Vodafone Cash', style: TextStyle(color: cupcakeInk))),
-            DropdownMenuItem(value: 'Bank transfer', child: Text('Bank transfer', style: TextStyle(color: cupcakeInk))),
+            DropdownMenuItem(value: 'Vodafone Cash', child: Text('فودافون كاش', style: TextStyle(color: C.ink))),
+            DropdownMenuItem(value: 'Bank transfer', child: Text('تحويل بنكي', style: TextStyle(color: C.ink))),
           ],
           onChanged: (v) { if (v != null) setState(() => method.text = v); },
         ),
-        const SizedBox(height: 10), TextField(controller: account, decoration: const InputDecoration(labelText: 'Account / wallet reference')),
+        const SizedBox(height: 10), TextField(controller: account, decoration: const InputDecoration(labelText: 'رقم المحفظة أو الحساب')),
       ]),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), style: TextButton.styleFrom(foregroundColor: cupcakePink), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Submit'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), style: TextButton.styleFrom(foregroundColor: C.goldDeep), child: const Text(S.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ابعت'))],
     ));
     if (ok != true) return;
     try {
       await Api.request('/api/wallet/withdrawals', method: 'POST', auth: true, body: {
         'amount': int.parse(amount.text), 'method': method.text.trim(), 'accountRef': account.text.trim(),
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Request submitted for review')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الطلب اتبعت للمراجعة')));
       load();
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
@@ -102,21 +103,21 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
     final reason = TextEditingController(text: 'Harassment');
     final details = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Report a user', style: TextStyle(color: cupcakeInk)),
+      title: const Text(S.reportUser, style: TextStyle(color: C.ink)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: id, decoration: const InputDecoration(labelText: 'User ID')),
-        const SizedBox(height: 10), TextField(controller: reason, decoration: const InputDecoration(labelText: 'Reason')),
-        const SizedBox(height: 10), TextField(controller: details, maxLines: 3, decoration: const InputDecoration(labelText: 'Details (optional)')),
+        TextField(controller: id, decoration: const InputDecoration(labelText: 'معرف المستخدم')),
+        const SizedBox(height: 10), TextField(controller: reason, decoration: const InputDecoration(labelText: 'السبب')),
+        const SizedBox(height: 10), TextField(controller: details, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل (اختياري)')),
       ]),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), style: TextButton.styleFrom(foregroundColor: cupcakePink), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send report'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), style: TextButton.styleFrom(foregroundColor: C.goldDeep), child: const Text(S.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ابعت البلاغ'))],
     ));
     if (ok != true) return;
     try {
       await Api.request('/api/reports', method: 'POST', auth: true, body: {
         'reportedId': id.text.trim(), 'reason': reason.text.trim(), 'details': details.text.trim(),
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report sent to moderation')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('البلاغ اتبعت للمراجعة')));
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
 
@@ -132,158 +133,172 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My space'), actions: [
-      Container(
-        margin: const EdgeInsets.only(right: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(color: const Color(0xFF34283F), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF57405D))),
-        child: Row(children: [const Icon(Icons.toll_rounded, size: 16, color: cupcakeGold), const SizedBox(width: 5), Text('$coinBalance', style: const TextStyle(fontWeight: FontWeight.w900, color: cupcakeInk))]),
+    appBar: AppBar(title: const Text(S.mySpace), actions: [
+      Padding(
+        padding: const EdgeInsets.only(left: 10),
+        child: Center(child: GoldPill(text: '$coinBalance')),
       ),
-      IconButton(onPressed: load, tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded)),
-      const SizedBox(width: 4),
+      IconButton(onPressed: load, tooltip: S.refresh, icon: const Icon(Icons.refresh_rounded)),
     ]),
-    body: busy && plans.isEmpty ? const Center(child: CircularProgressIndicator(color: cupcakePink)) : RefreshIndicator(
-      color: cupcakePink,
-      onRefresh: load,
-      child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
-        if (error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(error!, style: const TextStyle(color: Color(0xFFFF8A8A), fontSize: 12))),
-        _walletHero(),
-        const SizedBox(height: 22),
-        _sectionTitle('VIP membership', Icons.workspace_premium_rounded),
-        _vipCard(),
-        if (plans.isEmpty) _panel(child: const Text('VIP plans will appear here when configured by the server.', style: TextStyle(color: cupcakeMuted, fontSize: 12))),
-        ...plans.map((p) => _planCard(p)),
-        if ((vipStatus['history'] as List? ?? const []).isNotEmpty) ...[
-          const SizedBox(height: 6),
-          const Text('VIP purchase history', style: TextStyle(fontWeight: FontWeight.w900, color: cupcakeInk, fontSize: 14)),
-          const SizedBox(height: 9),
-          ...((vipStatus['history'] as List).take(5)).map((item) => _rowCard(
-            leading: const Icon(Icons.workspace_premium_outlined, color: cupcakeGold, size: 20),
-            title: '${item['planName']} • ${item['durationDays']} days',
-            subtitle: 'Expires: ${readableDate(item['expiresAt'])}',
-            trailing: '${item['priceCoins']} coins',
-          )),
-        ],
-        const SizedBox(height: 14),
-        _sectionTitle('Wallet activity', Icons.account_balance_wallet_rounded),
-        if (ledger.isEmpty) _panel(child: const Text('No wallet activity yet', style: TextStyle(color: cupcakeMuted, fontSize: 12))),
-        ...ledger.take(12).map((e) => _rowCard(
-          leading: const Icon(Icons.receipt_long_rounded, color: cupcakePink, size: 19),
-          title: '${e['note'] ?? e['type'] ?? 'Transaction'}',
-          subtitle: readableDate(e['createdAt'], withTime: true),
-          trailing: '${e['amount'] ?? 0}',
-        )),
-        const SizedBox(height: 14),
-        _sectionTitle('Coin packages', Icons.local_mall_rounded),
-        _packageCard('Starter', '1,000 coins', 'EGP 25.00', 'starter', false),
-        _packageCard('Friends', '5,000 coins', 'EGP 100.00', 'popular', true),
-        _packageCard('Premium', '12,000 coins', 'EGP 200.00', 'premium', false),
-        if (topups.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          const Text('Top-up requests', style: TextStyle(fontWeight: FontWeight.w900, color: cupcakeInk, fontSize: 14)),
-          const SizedBox(height: 9),
-          ...topups.take(5).map((o) => _rowCard(
-            leading: const Icon(Icons.toll_rounded, color: cupcakeGold, size: 19),
-            title: '${o['coins']} coins',
-            subtitle: readableDate(o['createdAt'], withTime: true),
-            trailingWidget: _statusChip('${o['status'] ?? 'PENDING'}'),
-          )),
-        ],
-        const SizedBox(height: 14),
-        _sectionTitle('Payout requests', Icons.payments_rounded),
-        _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Turn diamonds into money through Vodafone Cash or a bank transfer. The team reviews every request.', style: TextStyle(color: cupcakeMuted, fontSize: 11.5, height: 1.5)),
-          const SizedBox(height: 12),
-          FilledButton.tonalIcon(onPressed: requestWithdrawal, icon: const Icon(Icons.add_rounded), label: const Text('Request diamond payout')),
-        ])),
-        ...withdrawals.map((w) => _rowCard(
-          leading: const Icon(Icons.payments_outlined, color: cupcakePink, size: 19),
-          title: '${w['amount']} diamonds • ${w['method']}',
-          subtitle: readableDate(w['createdAt'], withTime: true),
-          trailingWidget: _statusChip('${w['status'] ?? 'PENDING'}'),
-        )),
-        const SizedBox(height: 14),
-        _sectionTitle('Community', Icons.groups_rounded),
-        _panel(padding: EdgeInsets.zero, child: ListTile(
-          leading: const Icon(Icons.apartment_rounded, color: cupcakePink),
-          title: const Text('Agencies & hosts', style: TextStyle(color: cupcakeInk, fontWeight: FontWeight.w700)),
-          subtitle: const Text('Join an agency or manage your host team', style: TextStyle(color: cupcakeMuted, fontSize: 11)),
-          trailing: const Icon(Icons.chevron_right_rounded, color: cupcakeMuted),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen())),
-        )),
-        const SizedBox(height: 14),
-        _sectionTitle('Safety & support', Icons.shield_rounded),
-        _panel(padding: EdgeInsets.zero, child: ListTile(
-          leading: const Icon(Icons.flag_outlined, color: cupcakePink),
-          title: const Text('Report a user', style: TextStyle(color: cupcakeInk, fontWeight: FontWeight.w700)),
-          trailing: const Icon(Icons.chevron_right_rounded, color: cupcakeMuted),
-          onTap: reportUser,
-        )),
-        const Padding(padding: EdgeInsets.all(14), child: Text('Payout requests are reviewed by the Cupcake team. Submitting a request does not mean a payment has been made.', style: TextStyle(color: cupcakeMuted, fontSize: 11, height: 1.5))),
-      ]),
-    ),
+    body: busy && plans.isEmpty
+        ? const Center(child: CircularProgressIndicator(color: C.goldDeep))
+        : RefreshIndicator(
+            color: C.goldDeep,
+            onRefresh: load,
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 26), children: [
+              if (error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(error!, style: const TextStyle(color: C.danger, fontSize: 12))),
+              _balanceCard(),
+              const SizedBox(height: 20),
+              _sectionTitle(S.vipMembership, Icons.workspace_premium_rounded),
+              _vipCard(),
+              if (plans.isEmpty) Panel(child: const Text('خطط VIP هتظهر هنا أول ما تتظبط من السيرفر.', style: TextStyle(color: C.muted, fontSize: 12))),
+              ...plans.map((p) => _planCard(p)),
+              if ((vipStatus['history'] as List? ?? const []).isNotEmpty) ...[
+                const SizedBox(height: 4),
+                const Text(S.vipHistory, style: TextStyle(fontWeight: FontWeight.w900, color: C.ink, fontSize: 13.5)),
+                const SizedBox(height: 8),
+                ...((vipStatus['history'] as List).take(5)).map((item) => _rowCard(
+                      leading: const Icon(Icons.workspace_premium_outlined, color: C.goldDeep, size: 19),
+                      title: '${item['planName']} • ${item['durationDays']} يوم',
+                      subtitle: '${S.expires} ${readableDate(item['expiresAt'])}',
+                      trailing: '${item['priceCoins']} ${S.coins}',
+                    )),
+              ],
+              const SizedBox(height: 12),
+              _sectionTitle(S.walletActivity, Icons.account_balance_wallet_rounded),
+              if (ledger.isEmpty) Panel(child: const Text(S.noActivity, style: TextStyle(color: C.muted, fontSize: 12))),
+              ...ledger.take(12).map((e) => _rowCard(
+                    leading: const Icon(Icons.receipt_long_rounded, color: C.purple, size: 18),
+                    title: '${e['note'] ?? e['type'] ?? ''}',
+                    subtitle: readableDate(e['createdAt'], withTime: true),
+                    trailing: '${e['amount'] ?? 0}',
+                  )),
+              const SizedBox(height: 12),
+              _sectionTitle(S.coinPackages, Icons.local_mall_rounded),
+              _packageCard('1,000', 'EGP 25.00', 'starter', false),
+              _packageCard('5,000', 'EGP 100.00', 'popular', true),
+              _packageCard('12,000', 'EGP 200.00', 'premium', false),
+              if (topups.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                const Text(S.topupRequests, style: TextStyle(fontWeight: FontWeight.w900, color: C.ink, fontSize: 13.5)),
+                const SizedBox(height: 8),
+                ...topups.take(5).map((o) => _rowCard(
+                      leading: const Icon(Icons.monetization_on_rounded, color: C.goldDeep, size: 18),
+                      title: '${o['coins']} ${S.coins}',
+                      subtitle: readableDate(o['createdAt'], withTime: true),
+                      trailingWidget: _statusChip('${o['status'] ?? 'PENDING'}'),
+                    )),
+              ],
+              const SizedBox(height: 12),
+              _sectionTitle(S.payoutRequests, Icons.payments_rounded),
+              Panel(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text(S.payoutBody, style: TextStyle(color: C.muted, fontSize: 11.5, height: 1.55)),
+                  const SizedBox(height: 12),
+                  FilledButton.tonalIcon(onPressed: requestWithdrawal, icon: const Icon(Icons.add_rounded, size: 18), label: const Text(S.requestPayout)),
+                ]),
+              ),
+              ...withdrawals.map((w) => _rowCard(
+                    leading: const Icon(Icons.payments_outlined, color: C.purple, size: 18),
+                    title: '${w['amount']} ${S.diamonds} • ${w['method']}',
+                    subtitle: readableDate(w['createdAt'], withTime: true),
+                    trailingWidget: _statusChip('${w['status'] ?? 'PENDING'}'),
+                  )),
+              const SizedBox(height: 12),
+              _sectionTitle(S.community, Icons.groups_rounded),
+              Panel(
+                padding: EdgeInsets.zero,
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgencyScreen())),
+                child: ListTile(
+                  leading: const Icon(Icons.apartment_rounded, color: C.goldDeep),
+                  title: const Text(S.agencies, style: TextStyle(color: C.ink, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  subtitle: const Text(S.agenciesBody, style: TextStyle(color: C.muted, fontSize: 11)),
+                  trailing: const Icon(Icons.chevron_left_rounded, color: C.muted),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _sectionTitle(S.safety, Icons.shield_rounded),
+              Panel(
+                padding: EdgeInsets.zero,
+                onTap: reportUser,
+                child: const ListTile(
+                  leading: Icon(Icons.flag_outlined, color: C.goldDeep),
+                  title: Text(S.reportUser, style: TextStyle(color: C.ink, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  trailing: Icon(Icons.chevron_left_rounded, color: C.muted),
+                ),
+              ),
+              const Padding(padding: EdgeInsets.all(14), child: Text(S.payoutNote, style: TextStyle(color: C.muted, fontSize: 11, height: 1.55))),
+            ]),
+          ),
   );
 
-  Widget _walletHero() => Container(
-    padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+  Widget _balanceCard() => Container(
+    padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(24),
-      gradient: const LinearGradient(colors: [Color(0xFF6C3D82), Color(0xFF38254F), Color(0xFF262044)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-      border: Border.all(color: Colors.white.withOpacity(.10)),
-      boxShadow: [BoxShadow(color: cupcakeBerry.withOpacity(.18), blurRadius: 22, offset: const Offset(0, 10))],
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: C.gold),
+      gradient: const LinearGradient(colors: [Color(0xFFFBF1DA), Color(0xFFF3E2BE)], begin: Alignment.topLeft, end: Alignment.bottomRight),
     ),
     child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('YOUR BALANCE', style: TextStyle(color: cupcakeMuted, fontSize: 9, letterSpacing: 2, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 7),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('$coinBalance', style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900, height: 1)),
-          const SizedBox(width: 7),
-          const Padding(padding: EdgeInsets.only(bottom: 4), child: Text('coins', style: TextStyle(color: cupcakeGold, fontSize: 12, fontWeight: FontWeight.w800))),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text(S.yourBalance, style: TextStyle(color: C.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+          const SizedBox(height: 6),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('$coinBalance', style: const TextStyle(color: C.ink, fontSize: 30, fontWeight: FontWeight.w900, height: 1)),
+            const SizedBox(width: 6),
+            const Padding(padding: EdgeInsets.only(bottom: 3), child: Text(S.coins, style: TextStyle(color: C.goldDeep, fontSize: 12, fontWeight: FontWeight.w800))),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            const Icon(Icons.diamond_rounded, color: C.purple, size: 14),
+            const SizedBox(width: 5),
+            Text('$diamondBalance ${S.diamonds}', style: const TextStyle(color: C.muted, fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
         ]),
-        const SizedBox(height: 9),
-        Row(children: [
-          const Icon(Icons.diamond_rounded, color: cupcakePink, size: 14),
-          const SizedBox(width: 5),
-          Text('$diamondBalance diamonds', style: const TextStyle(color: Color(0xFFE1CDE9), fontSize: 11, fontWeight: FontWeight.w600)),
-        ]),
-      ])),
-      const Icon(Icons.toll_rounded, color: cupcakeGold, size: 52),
+      ),
+      const Icon(Icons.monetization_on_rounded, color: C.gold, size: 48),
     ]),
   );
 
   Widget _vipCard() {
     final active = vipStatus['active'] == true;
-    return _panel(color: const Color(0xFF2A1B3C), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Container(
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(color: cupcakeGold.withOpacity(.14), borderRadius: BorderRadius.circular(14), border: Border.all(color: cupcakeGold.withOpacity(.45))),
-          child: const Icon(Icons.workspace_premium_rounded, color: cupcakeGold, size: 22),
-        ),
-        const SizedBox(width: 11),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(active ? 'VIP ${vipStatus['level']} active' : 'No active VIP', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: cupcakeInk)),
-          const SizedBox(height: 2),
-          if (vipStatus['expiresAt'] != null)
-            Text('Expires: ${readableDate(vipStatus['expiresAt'])}', style: const TextStyle(color: cupcakeMuted, fontSize: 11))
-          else
-            const Text('Pick a level below to unlock perks', style: TextStyle(color: cupcakeMuted, fontSize: 11)),
-        ])),
+    return Panel(
+      margin: const EdgeInsets.only(bottom: 10),
+      color: C.cream,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.gold)),
+            child: const Icon(Icons.workspace_premium_rounded, color: C.goldDeep, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(active ? '${S.vipActive} • VIP ${vipStatus['level']}' : S.noActiveVip, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: C.ink)),
+              const SizedBox(height: 2),
+              if (vipStatus['expiresAt'] != null)
+                Text('${S.expires} ${readableDate(vipStatus['expiresAt'])}', style: const TextStyle(color: C.muted, fontSize: 11))
+              else
+                const Text(S.pickLevel, style: TextStyle(color: C.muted, fontSize: 11)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          if (vipStatus['perks']?['badge'] == true) _perk('شارة VIP', Icons.verified_rounded),
+          if (vipStatus['perks']?['profileFrame'] == true) _perk('إطار الحساب', Icons.crop_square_rounded),
+          if (vipStatus['perks']?['nameColor'] == true) _perk('لون الاسم', Icons.palette_rounded),
+          if (vipStatus['perks']?['exclusiveGiftEffects'] == true) _perk('تأثيرات الهدايا', Icons.card_giftcard_rounded),
+          if (vipStatus['perks']?['roomEntranceEffect'] == true) _perk('دخول الغرفة', Icons.auto_awesome_rounded),
+          if (vipStatus['perks']?['prioritySupport'] == true) _perk('دعم أسرع', Icons.support_agent_rounded),
+          if (vipStatus['perks']?['animatedProfile'] == true) _perk('حساب متحرك', Icons.animation_rounded),
+          if (vipStatus['perks']?['exclusiveRoomTheme'] == true) _perk('ثيم غرفة خاص', Icons.meeting_room_rounded),
+          if (vipStatus['perks']?['royalCrown'] == true) _perk('التاج الملكي', Icons.workspace_premium_rounded),
+        ]),
       ]),
-      const SizedBox(height: 13),
-      Wrap(spacing: 7, runSpacing: 7, children: [
-        if (vipStatus['perks']?['badge'] == true) _perk('VIP badge', Icons.verified_rounded),
-        if (vipStatus['perks']?['profileFrame'] == true) _perk('Profile frame', Icons.crop_square_rounded),
-        if (vipStatus['perks']?['nameColor'] == true) _perk('Name color', Icons.palette_rounded),
-        if (vipStatus['perks']?['exclusiveGiftEffects'] == true) _perk('Gift effects', Icons.card_giftcard_rounded),
-        if (vipStatus['perks']?['roomEntranceEffect'] == true) _perk('Entrance effect', Icons.auto_awesome_rounded),
-        if (vipStatus['perks']?['prioritySupport'] == true) _perk('Priority support', Icons.support_agent_rounded),
-        if (vipStatus['perks']?['animatedProfile'] == true) _perk('Animated profile', Icons.animation_rounded),
-        if (vipStatus['perks']?['exclusiveRoomTheme'] == true) _perk('Exclusive room theme', Icons.meeting_room_rounded),
-        if (vipStatus['perks']?['royalCrown'] == true) _perk('Royal Crown', Icons.workspace_premium_rounded),
-      ]),
-    ]));
+    );
   }
 
   Widget _planCard(dynamic p) {
@@ -291,106 +306,118 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
     final active = vipStatus['active'] == true;
     final current = active && level == (vipStatus['level'] as int);
     final lower = active && level < (vipStatus['level'] as int);
-    return Container(
+    return Panel(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(13, 13, 12, 13),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: current ? cupcakeGold : cupcakeLine, width: current ? 1.4 : 1),
-        gradient: const LinearGradient(colors: [Color(0xFF2B203C), Color(0xFF171322)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-      ),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Row(children: [
         Container(
-          width: 46, height: 46,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: cupcakeLilac.withOpacity(.16), border: Border.all(color: cupcakeLilac.withOpacity(.55))),
-          child: Center(child: Text('V$level', style: const TextStyle(fontWeight: FontWeight.w900, color: cupcakeInk, fontSize: 13))),
+          width: 44, height: 44,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: C.cream, border: Border.all(color: current ? C.goldDeep : C.gold)),
+          child: Center(child: Text('V$level', textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w900, color: C.goldDeep, fontSize: 12))),
         ),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${p['name']}', style: const TextStyle(color: cupcakeInk, fontWeight: FontWeight.w800, fontSize: 13)),
-          const SizedBox(height: 3),
-          Text('${p['benefits']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cupcakeMuted, fontSize: 10.5, height: 1.35)),
-          const SizedBox(height: 5),
-          Text('${p['priceCoins']} coins • ${p['durationDays']} days', style: const TextStyle(color: cupcakeGold, fontSize: 11, fontWeight: FontWeight.w800)),
-        ])),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${p['name']}', textDirection: TextDirection.ltr, style: const TextStyle(color: C.ink, fontWeight: FontWeight.w900, fontSize: 12.5)),
+            const SizedBox(height: 3),
+            Text('${p['benefits']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 10.5, height: 1.4)),
+            const SizedBox(height: 5),
+            Text('${p['priceCoins']} ${S.coins} • ${p['durationDays']} يوم', style: const TextStyle(color: C.goldDeep, fontSize: 11, fontWeight: FontWeight.w800)),
+          ]),
+        ),
         const SizedBox(width: 8),
         if (current)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: cupcakeGold.withOpacity(.16), borderRadius: BorderRadius.circular(20), border: Border.all(color: cupcakeGold)),
-            child: const Text('Current', style: TextStyle(color: cupcakeGold, fontSize: 10, fontWeight: FontWeight.w900)),
+            decoration: BoxDecoration(color: C.cream, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.goldDeep)),
+            child: const Text(S.current, style: TextStyle(color: C.goldDeep, fontSize: 10, fontWeight: FontWeight.w900)),
           )
         else
           FilledButton(
             onPressed: lower ? null : () => buyVip(p),
-            style: FilledButton.styleFrom(backgroundColor: cupcakeBerry, minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 16)),
-            child: Text(lower ? 'Lower' : 'Buy', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 16)),
+            child: Text(lower ? S.lower : S.buy, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
           ),
       ]),
     );
   }
 
-  Widget _packageCard(String name, String coins, String price, String id, bool featured) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.fromLTRB(15, 13, 13, 13),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(18),
-      color: cupcakePanel,
-      border: Border.all(color: featured ? cupcakeGold : cupcakeLine, width: featured ? 1.3 : 1),
-    ),
-    child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(coins, style: const TextStyle(color: cupcakeGold, fontSize: 17, fontWeight: FontWeight.w900)),
-          if (featured) ...[
-            const SizedBox(width: 8),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: cupcakeGold, borderRadius: BorderRadius.circular(20)), child: const Text('POPULAR', style: TextStyle(color: Color(0xFF33213A), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .5))),
-          ],
+  Widget _packageCard(String coins, String price, String id, bool featured) => Panel(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        color: featured ? C.cream : C.surface,
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(coins, textDirection: TextDirection.ltr, style: const TextStyle(color: C.goldDeep, fontSize: 16, fontWeight: FontWeight.w900)),
+                const SizedBox(width: 5),
+                const Text(S.coins, style: TextStyle(color: C.muted, fontSize: 11, fontWeight: FontWeight.w700)),
+                if (featured) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(20)),
+                    child: const Text('الأكثر طلبًا', style: TextStyle(color: Color(0xFF5A4212), fontSize: 8.5, fontWeight: FontWeight.w900)),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 3),
+              Text(price, textDirection: TextDirection.ltr, style: const TextStyle(color: C.muted, fontSize: 11)),
+            ]),
+          ),
+          FilledButton.tonal(onPressed: () => createTopup(id), child: const Text(S.request, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
         ]),
-        const SizedBox(height: 3),
-        Text('$name • $price', style: const TextStyle(color: cupcakeMuted, fontSize: 11)),
-      ])),
-      FilledButton.tonal(onPressed: () => createTopup(id), child: const Text('Request', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
-    ]),
-  );
+      );
 
   Widget _statusChip(String status) {
     final pending = status.toUpperCase() == 'PENDING';
-    final color = pending ? cupcakeGold : const Color(0xFF55D6A0);
+    final color = pending ? C.goldDeep : C.greenDeep;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: color.withOpacity(.14), borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withOpacity(.7))),
-      child: Text(status, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
+      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withValues(alpha: .6))),
+      child: Text(status, textDirection: TextDirection.ltr, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
     );
   }
 
-  Widget _panel({required Widget child, EdgeInsets padding = const EdgeInsets.all(16), Color? color}) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: padding,
-    decoration: BoxDecoration(color: color ?? cupcakePanel, borderRadius: BorderRadius.circular(20), border: Border.all(color: cupcakeLine)),
-    child: child,
-  );
-
-  Widget _rowCard({required Widget leading, required String title, String? subtitle, String? trailing, Widget? trailingWidget}) => Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    decoration: BoxDecoration(color: cupcakePanel, borderRadius: BorderRadius.circular(16), border: Border.all(color: cupcakeLine)),
-    child: ListTile(
-      dense: true,
-      leading: leading,
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cupcakeInk, fontSize: 12.5, fontWeight: FontWeight.w700)),
-      subtitle: subtitle == null ? null : Text(subtitle, style: const TextStyle(color: cupcakeMuted, fontSize: 10.5)),
-      trailing: trailingWidget ?? (trailing == null ? null : Text(trailing, style: const TextStyle(color: cupcakeGold, fontSize: 12, fontWeight: FontWeight.w800))),
-    ),
-  );
+  Widget _rowCard({required Widget leading, required String title, String? subtitle, String? trailing, Widget? trailingWidget}) => Panel(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(children: [
+          leading,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(subtitle, style: const TextStyle(color: C.muted, fontSize: 10.5)),
+              ],
+            ]),
+          ),
+          if (trailingWidget != null)
+            trailingWidget
+          else if (trailing != null)
+            Text(trailing, textDirection: TextDirection.ltr, style: const TextStyle(color: C.goldDeep, fontSize: 12, fontWeight: FontWeight.w900)),
+        ]),
+      );
 
   Widget _perk(String label, IconData icon) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(color: const Color(0xFF3A2B49), borderRadius: BorderRadius.circular(20), border: Border.all(color: cupcakeLine)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 14, color: cupcakePink), const SizedBox(width: 5), Text(label, style: const TextStyle(color: cupcakeInk, fontSize: 10.5, fontWeight: FontWeight.w600))]),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.line)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 13, color: C.goldDeep),
+          const SizedBox(width: 4),
+          Text(label, style: const TextStyle(color: C.ink, fontSize: 10.5, fontWeight: FontWeight.w700)),
+        ]),
+      );
 
   Widget _sectionTitle(String title, IconData icon) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 9),
-    child: Row(children: [Icon(icon, color: cupcakePink, size: 20), const SizedBox(width: 8), Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: cupcakeInk))]),
-  );
+        padding: const EdgeInsets.only(top: 10, bottom: 9),
+        child: Row(children: [
+          Icon(icon, color: C.goldDeep, size: 19),
+          const SizedBox(width: 7),
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: C.ink)),
+        ]),
+      );
 }

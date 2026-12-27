@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:livekit_client/livekit_client.dart';
-import '../config.dart';
+import '../l10n/s.dart';
+import '../theme/cream.dart';
 import '../services/api.dart';
-import '../main.dart';
 
 class RoomScreen extends StatefulWidget {
   final Map room;
@@ -54,7 +54,7 @@ class _RoomScreenState extends State<RoomScreen> {
           if (mounted && !roomClosed) {
             setState(() { reconnecting = false; status = 'Disconnected from voice room'; });
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('You are off the stage. The host may have removed you.')),
+              const SnackBar(content: Text('انت نزلت من المسرح. ممكن المضيف شالك.')),
             );
           }
         });
@@ -76,7 +76,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> toggleMic() async {
     if (!canSpeak) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Take an open stage seat before turning on your microphone.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اقعد على مقعد فاضي الأول عشان تفتح المايك.')));
       return;
     }
     try {
@@ -84,7 +84,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await voiceRoom?.localParticipant?.setMicrophoneEnabled(next);
       if (mounted) setState(() => muted = !next);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Microphone error: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('مشكلة في المايك: $e')));
     }
   }
 
@@ -104,7 +104,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await Api.request('/api/rooms/${widget.room['id']}/seats/$seatNo/claim', method: 'POST', auth: true);
       await refreshVoicePermissions();
       await loadSeats();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You are on stage!')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انت على المسرح!')));
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
 
@@ -127,7 +127,7 @@ class _RoomScreenState extends State<RoomScreen> {
     try {
       await Api.request('/api/rooms/${widget.room['id']}/stage/$userId/remove', method: 'POST', auth: true);
       await loadSeats();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Speaker removed from the stage.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('المتحدث اتشال من المسرح.')));
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
   }
 
@@ -141,13 +141,13 @@ class _RoomScreenState extends State<RoomScreen> {
       );
       await voiceRoom?.localParticipant?.setMicrophoneEnabled(false);
       if (mounted) setState(() { muted = true; });
-    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Voice permission update failed: $e'))); }
+    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تحديث صلاحية الصوت فشل: $e'))); }
   }
 
   Future<void> showGifts() async {
     final participants = voiceRoom?.remoteParticipants.values.toList() ?? [];
     if (participants.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Wait for someone to join before sending a gift.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('استنى حد يدخل قبل ما تبعت هدية.')));
       return;
     }
     try {
@@ -156,12 +156,12 @@ class _RoomScreenState extends State<RoomScreen> {
       final selected = await showModalBottomSheet<Map<String, dynamic>>(
         context: context, isScrollControlled: true, builder: (ctx) => SafeArea(child: Padding(
           padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Send a little happiness 🧁', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const Text('ابعت حتة سعادة 🧁', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             ...participants.map((p) => ListTile(
               leading: const CircleAvatar(child: Text('🎧')),
               title: Text(p.name.isNotEmpty ? p.name : p.identity),
-              subtitle: const Text('Choose this person'),
+              subtitle: const Text('اختار الشخص ده'),
               onTap: () => Navigator.pop(ctx, {'receiverId': p.identity, 'receiverName': p.name.isNotEmpty ? p.name : p.identity, 'gift': null}),
             )),
           ]),
@@ -170,10 +170,10 @@ class _RoomScreenState extends State<RoomScreen> {
       if (selected == null || !mounted) return;
       final gift = await showModalBottomSheet<Map<String, dynamic>>(
         context: context, builder: (ctx) => SafeArea(child: ListView(shrinkWrap: true, children: [
-          Padding(padding: const EdgeInsets.all(16), child: Text('Choose a gift for ${selected['receiverName']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))),
+          Padding(padding: const EdgeInsets.all(16), child: Text('اختار هدية لـ ${selected['receiverName']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))),
           ...gifts.map((g) => ListTile(
             leading: Text(g['emoji'] ?? '🎁', style: const TextStyle(fontSize: 28)),
-            title: Text(g['name'] ?? 'Gift'), subtitle: Text('${g['coinCost']} coins'),
+            title: Text(g['name'] ?? S.gift), subtitle: Text('${g['coinCost']} coins'),
             onTap: () => Navigator.pop(ctx, Map<String, dynamic>.from(g)),
           )),
         ])),
@@ -182,7 +182,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await Api.request('/api/rooms/${widget.room['id']}/gifts', method: 'POST', auth: true, body: {
         'giftId': gift['id'], 'receiverId': selected['receiverId'], 'quantity': 1,
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${gift['emoji']} Gift sent to ${selected['receiverName']}!')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${gift['emoji']} الهدية وصلت لـ ${selected['receiverName']}!')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
@@ -207,57 +207,58 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget build(BuildContext context) {
     final participants = voiceRoom?.remoteParticipants.values.toList() ?? [];
     final isHost = widget.room['ownerId'] == myId;
-    final title = (widget.room['title'] ?? 'Voice room').toString();
+    final title = (widget.room['title'] ?? S.navRooms).toString();
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
-        actions: [IconButton(onPressed: loadSeats, tooltip: 'Refresh seats', icon: const Icon(Icons.refresh_rounded))],
+        actions: [IconButton(onPressed: loadSeats, tooltip: S.refresh, icon: const Icon(Icons.refresh_rounded))],
       ),
       body: Column(children: [
-        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 16), children: [
+        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: Colors.white.withOpacity(.09)),
-              gradient: const RadialGradient(colors: [Color(0xFF43234F), Color(0xFF1A1428)], radius: .95, center: Alignment.topCenter),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: C.gold),
+              gradient: const LinearGradient(colors: [Color(0xFFFBF1DA), Color(0xFFF3E2BE)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
             ),
             child: Column(children: [
-              const Text('✦  CUPCAKE VOICE  ✦', style: TextStyle(color: cupcakeGold, fontSize: 10, letterSpacing: 3, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 9),
-              Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: cupcakeInk)),
-              const SizedBox(height: 6),
-              Text(status, textAlign: TextAlign.center, style: TextStyle(color: reconnecting ? cupcakeGold : cupcakeMuted, fontSize: 12)),
-              if (roomClosed) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Room ended by host', style: TextStyle(color: Color(0xFFFF8A8A), fontWeight: FontWeight.w700, fontSize: 12))),
-              if (error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF8A8A), fontSize: 12))),
-              if (connecting) const Padding(padding: EdgeInsets.only(top: 14), child: LinearProgressIndicator(color: cupcakePink, minHeight: 3)),
-              const SizedBox(height: 18),
-              Wrap(spacing: 10, runSpacing: 16, alignment: WrapAlignment.center, children: seats.map((seat) => _stageSeat(seat, isHost)).toList()),
-              const SizedBox(height: 14),
+              const Text('✦  كب كيك فويس  ✦', style: TextStyle(color: C.goldDeep, fontSize: 10, letterSpacing: 3, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: C.ink)),
+              const SizedBox(height: 5),
+              Text(
+                reconnecting ? S.connecting : status,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: reconnecting ? C.goldDeep : C.muted, fontSize: 11.5),
+              ),
+              if (roomClosed) const Padding(padding: EdgeInsets.only(top: 5), child: Text(S.roomEnded, style: TextStyle(color: C.danger, fontWeight: FontWeight.w800, fontSize: 11.5))),
+              if (error != null) Padding(padding: const EdgeInsets.only(top: 5), child: Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: C.danger, fontSize: 11))),
+              if (connecting) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator(color: C.goldDeep, minHeight: 3)),
+              const SizedBox(height: 16),
+              Wrap(spacing: 8, runSpacing: 14, alignment: WrapAlignment.center, children: seats.map((seat) => _stageSeat(seat, isHost)).toList()),
+              const SizedBox(height: 12),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                _legendDot(cupcakeGold, 'Host'), const SizedBox(width: 14),
-                _legendDot(cupcakePink, 'Speaking'), const SizedBox(width: 14),
-                _legendDot(const Color(0xFF82788C), 'Muted'),
+                _legendDot(C.goldDeep, S.host), const SizedBox(width: 14),
+                _legendDot(C.purple, S.speaking), const SizedBox(width: 14),
+                _legendDot(C.muted, S.micOff),
               ]),
             ]),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Row(children: [
-            const Text('In the room', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: cupcakeInk)),
+            const Text(S.inTheRoom, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: C.ink)),
             const Spacer(),
-            Text('${participants.length + 1} here', style: const TextStyle(color: cupcakePink, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            Text('${participants.length + 1}', style: const TextStyle(color: C.goldDeep, fontSize: 12, fontWeight: FontWeight.w900)),
           ]),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 14, children: [
-            _Seat(name: 'You', icon: '🧁', speaking: voiceRoom?.localParticipant?.isSpeaking ?? false, mine: true),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 12, children: [
+            _Seat(name: 'انت', icon: '🧁', speaking: voiceRoom?.localParticipant?.isSpeaking ?? false, mine: true),
             ...participants.take(15).map((p) => _Seat(name: p.name.isNotEmpty ? p.name : p.identity, icon: '🎧', speaking: p.isSpeaking, mine: false)),
           ]),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: cupcakePanel, borderRadius: BorderRadius.circular(18), border: Border.all(color: cupcakeLine)),
-            child: const Text('Tap an empty seat to join. Tap your seat to leave. Host: long-press an empty seat to lock it, or a speaker seat to remove them.',
-              style: TextStyle(fontSize: 11, color: cupcakeMuted, height: 1.5)),
+          const SizedBox(height: 14),
+          Panel(
+            child: const Text(S.tapSeatHint, style: TextStyle(fontSize: 11, color: C.muted, height: 1.5)),
           ),
         ])),
         _controls(),
@@ -270,45 +271,45 @@ class _RoomScreenState extends State<RoomScreen> {
     final occupied = user != null;
     final mine = occupied && user['id'] == myId;
     final locked = seat['isLocked'] == true;
-    final name = occupied ? (user['username'] ?? 'Host').toString() : 'Seat ${seat['seatNo']}';
-    final ring = mine ? cupcakePink : (locked ? const Color(0xFF665A71) : (occupied ? cupcakeGold : const Color(0xFF53425F)));
+    final name = occupied ? (user['username'] ?? S.host).toString() : '${S.emptySeat} ${seat['seatNo']}';
+    final ring = mine ? C.purple : (locked ? C.muted : (occupied ? C.goldDeep : C.gold));
     return InkWell(
       onTap: locked ? null : (mine ? releaseSeat : (!occupied ? () => claimSeat(seat['seatNo']) : null)),
       onLongPress: isHost ? () => (occupied ? removeSpeaker(user['id']) : toggleSeatLock(seat['seatNo'], locked)) : null,
       borderRadius: BorderRadius.circular(40),
-      child: SizedBox(width: 76, child: Column(children: [
+      child: SizedBox(width: 74, child: Column(children: [
         Container(
-          width: 66, height: 66,
+          width: 62, height: 62,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white.withOpacity(.04),
+            color: C.surface,
             border: Border.all(color: ring, width: occupied ? 2 : 1.4),
           ),
           child: Center(child: Text(locked ? '🔒' : (occupied ? '🎧' : '＋'),
-            style: TextStyle(fontSize: occupied ? 22 : 24, color: occupied ? cupcakeInk : const Color(0xFFBDAACB)))),
+            style: TextStyle(fontSize: occupied ? 20 : 22, color: occupied ? C.ink : C.muted))),
         ),
-        const SizedBox(height: 6),
-        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: cupcakeInk, fontWeight: FontWeight.w700)),
-        Text(mine ? 'You' : (occupied ? 'On stage' : (locked ? 'Locked' : 'Open')), style: const TextStyle(fontSize: 9, color: cupcakeMuted)),
+        const SizedBox(height: 5),
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: C.ink, fontWeight: FontWeight.w700)),
+        Text(mine ? 'انت' : (occupied ? S.speaking : (locked ? S.lockedSeat : S.emptySeat)), style: const TextStyle(fontSize: 9, color: C.muted)),
       ])),
     );
   }
 
   Widget _legendDot(Color color, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
     Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-    const SizedBox(width: 5),
-    Text(label, style: const TextStyle(fontSize: 10, color: cupcakeMuted, fontWeight: FontWeight.w600)),
+    const SizedBox(width: 4),
+    Text(label, style: const TextStyle(fontSize: 10, color: C.muted, fontWeight: FontWeight.w600)),
   ]);
 
   Widget _controls() => Container(
     padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-    decoration: BoxDecoration(color: const Color(0xFF21192E), border: Border(top: BorderSide(color: Colors.white.withOpacity(.07)))),
+    decoration: const BoxDecoration(color: C.surface, border: Border(top: BorderSide(color: C.line))),
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-      _control(icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded, label: muted ? 'Unmute' : 'Mute',
+      _control(icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded, label: muted ? S.micOff : S.micOn,
         onTap: connecting || reconnecting || roomClosed || error != null || !canSpeak ? null : toggleMic, primary: true),
-      _control(icon: Icons.card_giftcard_rounded, label: 'Gift',
+      _control(icon: Icons.card_giftcard_rounded, label: S.gift,
         onTap: connecting || reconnecting || roomClosed || error != null ? null : showGifts),
-      _control(icon: Icons.call_end_rounded, label: 'Leave', onTap: leave),
+      _control(icon: Icons.call_end_rounded, label: S.leave, onTap: leave),
     ]),
   );
 
@@ -316,20 +317,19 @@ class _RoomScreenState extends State<RoomScreen> {
     opacity: onTap == null ? .45 : 1,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        width: 78,
+        width: 84,
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: Colors.white.withOpacity(.12)),
-          gradient: primary ? const LinearGradient(colors: [Color(0xFFB45BD4), Color(0xFF7D54C7)], begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
-          color: primary ? null : Colors.white.withOpacity(.05),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: primary ? C.gold : C.line),
+          color: primary ? C.cream : C.surface,
         ),
         child: Column(children: [
-          Icon(icon, color: Colors.white, size: 22),
+          Icon(icon, color: primary ? C.goldDeep : C.ink, size: 21),
           const SizedBox(height: 3),
-          Text(label, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: primary ? C.goldDeep : C.ink, fontWeight: FontWeight.w800)),
         ]),
       ),
     ),
@@ -341,14 +341,14 @@ class _Seat extends StatelessWidget {
   final bool speaking, mine;
   const _Seat({required this.name, required this.icon, required this.speaking, this.mine = false});
   @override
-  Widget build(BuildContext context) => SizedBox(width: 70, child: Column(children: [
+  Widget build(BuildContext context) => SizedBox(width: 68, child: Column(children: [
     Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(shape: BoxShape.circle,
-        border: Border.all(color: speaking ? cupcakePink : (mine ? cupcakeGold : const Color(0xFF53425F)), width: speaking ? 2.4 : 1.2)),
-      child: CircleAvatar(radius: 24, backgroundColor: const Color(0xFF3A2450), child: Text(icon, style: const TextStyle(fontSize: 20))),
+        border: Border.all(color: speaking ? C.purple : (mine ? C.goldDeep : C.line), width: speaking ? 2.4 : 1.2)),
+      child: CircleAvatar(radius: 22, backgroundColor: C.cream, child: Text(icon, style: const TextStyle(fontSize: 18))),
     ),
-    const SizedBox(height: 6),
-    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: cupcakeInk)),
+    const SizedBox(height: 5),
+    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: C.ink)),
   ]));
 }
