@@ -1,0 +1,24 @@
+name: cupcake
+description: Cupcake social voice chat client
+publish_to: "none"
+version: 2.1.0+21
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+  # Pinned to the 2.5 line on purpose: the screens were written against it.
+  # Unpinned, pub resolves to 2.11.0 on this SDK (2.12+ needs Flutter 3.38+),
+  # and the room screen would be compiling against an API it was not written for.
+  livekit_client: ">=2.5.1 <2.6.0"
+  cupertino_icons: ^1.0.8
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/design_reference/
